@@ -1,0 +1,53 @@
+---
+interface Props {
+  class?: string;
+  moon?: boolean;
+}
+
+const { class: className = "", moon = true } = Astro.props;
+
+const stars = Array.from({ length: 46 }, (_, index) => ({
+  x: (index * 197 + 83) % 1440,
+  y: ((index * 113 + 31) % 420) + 18,
+  r: Number((0.55 + ((index * 7) % 11) / 9).toFixed(2)),
+  o: Number((0.25 + ((index * 5) % 7) / 10).toFixed(2)),
+}));
+---
+
+<div class:list={["night-sky", className]} aria-hidden="true">
+  <svg
+    class="night-sky__stars"
+    viewBox="0 0 1440 800"
+    preserveAspectRatio="xMidYMid slice"
+  >
+    {
+      stars.map((star) => (
+        <circle
+          cx={star.x}
+          cy={star.y}
+          r={star.r}
+          fill="currentColor"
+          opacity={star.o}
+        />
+      ))
+    }
+  </svg>
+
+  {moon && <span class="night-sky__moon"></span>}
+
+  <svg
+    class="night-sky__ridge"
+    viewBox="0 0 1440 260"
+    preserveAspectRatio="none"
+  >
+    <path
+      d="M0 174 L90 118 L150 154 L240 78 L330 148 L420 106 L510 164 L610 90 L700 142 L810 74 L900 140 L1010 84 L1110 148 L1210 98 L1310 146 L1380 110 L1440 148 L1440 260 L0 260 Z"
+      fill="#40213f"></path>
+    <path
+      d="M0 210 L130 158 L230 192 L350 132 L470 194 L580 152 L690 200 L800 146 L930 196 L1050 150 L1180 192 L1290 160 L1440 202 L1440 260 L0 260 Z"
+      fill="#2a1733"></path>
+    <path
+      d="M0 236 L160 198 L320 224 L480 182 L640 226 L800 194 L980 230 L1140 190 L1300 222 L1440 200 L1440 260 L0 260 Z"
+      fill="#160e23"></path>
+  </svg>
+</div>

@@ -1,0 +1,261 @@
+---
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import "@fontsource-variable/manrope/wght.css";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import {
+  defaultLanguage,
+  translate,
+  ui,
+  type TranslationKey,
+} from "../i18n/ui";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  titleKey?: TranslationKey;
+  description?: string;
+  bodyClass?: string;
+  type?: "website" | "article";
+  publishedTime?: string;
+}
+
+const {
+  title,
+  titleKey,
+  description,
+  bodyClass = "",
+  type = "website",
+  publishedTime,
+} = Astro.props;
+
+const titleI18nKey: TranslationKey | undefined =
+  titleKey ?? (title ? undefined : "meta.title");
+const pageTitle = titleI18nKey
+  ? translate(defaultLanguage, titleI18nKey)
+  : title ?? translate(defaultLanguage, "meta.title");
+
+const cleanDescription = description?.trim() ?? "";
+const hasCustomDescription =
+  cleanDescription.length > 0 && !/^[-–—_]+$/u.test(cleanDescription);
+const descriptionI18nKey: TranslationKey | undefined = hasCustomDescription
+  ? undefined
+  : "meta.description";
+const pageDescription = hasCustomDescription
+  ? cleanDescription
+  : translate(defaultLanguage, "meta.description");
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const i18nJson = JSON.stringify(ui).replace(/</g, "\\u003c");
+---
+
+<!doctype html>
+<html lang={defaultLanguage} data-site-language={defaultLanguage} class="no-js">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta
+      name="description"
+      content={pageDescription}
+      data-i18n-content={descriptionI18nKey}
+    />
+    <meta name="theme-color" content="#0c0916" />
+    <meta property="og:type" content={type} />
+    <meta
+      property="og:title"
+      content={pageTitle}
+      data-i18n-content={titleI18nKey}
+    />
+    <meta
+      property="og:description"
+      content={pageDescription}
+      data-i18n-content={descriptionI18nKey}
+    />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:site_name" content="itzlune" />
+    <meta
+      property="og:locale"
+      content="en_US"
+      data-i18n-content="meta.ogLocale"
+    />
+    {
+      publishedTime && (
+        <meta property="article:published_time" content={publishedTime} />
+      )
+    }
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title data-i18n={titleI18nKey}>{pageTitle}</title>
+
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.remove("no-js");
+        root.classList.add("js");
+
+        const supported = ["en", "zh", "ja"];
+        let saved = null;
+        try {
+          saved = window.localStorage.getItem("itzlune:language");
+        } catch {}
+
+        if (supported.includes(saved)) {
+          root.lang = saved;
+          root.dataset.siteLanguage = saved;
+          return;
+        }
+
+        const browserLanguages =
+          navigator.languages && navigator.languages.length
+            ? navigator.languages
+            : [navigator.language || ""];
+
+        for (const candidate of browserLanguages) {
+          const language = candidate.toLowerCase();
+          for (const code of supported) {
+            if (language.startsWith(code)) {
+              root.lang = code;
+              root.dataset.siteLanguage = code;
+              return;
+            }
+          }
+        }
+
+        root.lang = "en";
+        root.dataset.siteLanguage = "en";
+      })();
+    </script>
+  </head>
+
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main" data-i18n="common.skip">
+      Skip to content
+    </a>
+    <Header />
+    <slot />
+    <Footer />
+
+    <script
+      id="i18n-data"
+      type="application/json"
+      set:html={i18nJson}
+    ></script>
+
+    <script is:inline>
+      (() => {
+        const dictionary = JSON.parse(
+          document.getElementById("i18n-data")?.textContent || "{}",
+        );
+        const buttons = [...document.querySelectorAll("[data-language]")];
+        const supported = ["en", "zh", "ja"];
+        let language = document.documentElement.dataset.siteLanguage || "en";
+        if (!supported.includes(language)) language = "en";
+
+        const formatDates = (language) => {
+          const locale = language === "zh"
+            ? "zh-CN"
+            : language === "ja"
+              ? "ja-JP"
+              : "en-US";
+          const formatter = new Intl.DateTimeFormat(locale, {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC",
+          });
+
+          document.querySelectorAll("[data-local-date]").forEach((element) => {
+            const value = element.getAttribute("datetime") ||
+              element.dataset.localDate;
+            if (!value) return;
+            const date = new Date(value);
+            if (!Number.isNaN(date.valueOf())) {
+              element.textContent = formatter.format(date);
+            }
+          });
+        };
+
+        const applyLanguage = (nextLanguage) => {
+          language = supported.includes(nextLanguage)
+            ? nextLanguage
+            : "en";
+          const strings = dictionary[language] || dictionary.en;
+
+          document.documentElement.lang = language;
+          document.documentElement.dataset.siteLanguage = language;
+
+          document.querySelectorAll("[data-i18n]").forEach((element) => {
+            const value = strings[element.dataset.i18n] ||
+              dictionary.en[element.dataset.i18n];
+            if (value) element.textContent = value;
+          });
+
+          document
+            .querySelectorAll("[data-i18n-aria-label]")
+            .forEach((element) => {
+              const value = strings[element.dataset.i18nAriaLabel] ||
+                dictionary.en[element.dataset.i18nAriaLabel];
+              if (value) element.setAttribute("aria-label", value);
+            });
+
+          document.querySelectorAll("[data-i18n-alt]").forEach((element) => {
+            const value = strings[element.dataset.i18nAlt] ||
+              dictionary.en[element.dataset.i18nAlt];
+            if (value) element.setAttribute("alt", value);
+          });
+
+          document
+            .querySelectorAll("[data-i18n-content]")
+            .forEach((element) => {
+              const value = strings[element.dataset.i18nContent] ||
+                dictionary.en[element.dataset.i18nContent];
+              if (value) element.setAttribute("content", value);
+            });
+
+          document
+            .querySelectorAll("[data-i18n-placeholder]")
+            .forEach((element) => {
+              const value = strings[element.dataset.i18nPlaceholder] ||
+                dictionary.en[element.dataset.i18nPlaceholder];
+              if (value) element.setAttribute("placeholder", value);
+            });
+
+          buttons.forEach((button) => {
+            button.setAttribute(
+              "aria-pressed",
+              String(button.dataset.language === language),
+            );
+          });
+
+          formatDates(language);
+          document.dispatchEvent(
+            new CustomEvent("itzlune:languagechange", {
+              detail: { language },
+            }),
+          );
+        };
+
+        applyLanguage(language);
+
+        buttons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const next = button.dataset.language;
+            if (!next || !supported.includes(next) || next === language) return;
+
+            try {
+              window.localStorage.setItem("itzlune:language", next);
+            } catch {}
+
+            applyLanguage(next);
+          });
+        });
+      })();
+    </script>
+
+    <script>
+      import "../scripts/ui";
+    </script>
+  </body>
+</html>

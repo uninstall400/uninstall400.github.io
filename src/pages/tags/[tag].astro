@@ -1,0 +1,57 @@
+---
+import { getCollection } from "astro:content";
+import ArticleCard from "../../components/ArticleCard.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NightBackdrop from "../../components/NightBackdrop.astro";
+import PaperShell from "../../components/PaperShell.astro";
+import { collectTags, sortPosts, tagToSlug } from "../../lib/posts";
+
+export async function getStaticPaths() {
+  const posts = sortPosts(
+    await getCollection("posts", ({ data }) =>
+      import.meta.env.PROD ? !data.draft : true,
+    ),
+  );
+
+  return collectTags(posts).map((tag) => ({
+    params: { tag: tag.slug },
+    props: { tag: tag.label },
+  }));
+}
+
+const { tag } = Astro.props;
+const posts = sortPosts(
+  await getCollection("posts", ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  ),
+).filter((post) =>
+  post.data.tags.some((item) => tagToSlug(item) === tagToSlug(tag)),
+);
+---
+
+<BaseLayout title={`#${tag} — itzlune`}>
+  <main id="main" tabindex="-1" class="listing-page">
+    <header class="page-hero" data-header-theme="night">
+      <NightBackdrop class="page-hero__backdrop" />
+      <div class="shell page-hero__inner">
+        <div class="page-hero__copy" data-reveal>
+          <p class="kicker" data-i18n="tag.title">Tag</p>
+          <h1>#{tag}</h1>
+          <p class="page-hero__intro" data-i18n="tag.description">
+            Field notes filed under this tag.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <PaperShell>
+      <section class="shell listing-content">
+        <div class="entries">
+          {posts.map((post) => (
+            <ArticleCard post={post} headingLevel="h2" />
+          ))}
+        </div>
+      </section>
+    </PaperShell>
+  </main>
+</BaseLayout>

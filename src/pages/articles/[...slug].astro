@@ -1,0 +1,143 @@
+---
+import { getCollection, render } from "astro:content";
+import { ArrowLeft, ArrowRight, Tag } from "@lucide/astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NightBackdrop from "../../components/NightBackdrop.astro";
+import PaperShell from "../../components/PaperShell.astro";
+import {
+  getPostDescription,
+  getPostPath,
+  sortPosts,
+  tagToSlug,
+} from "../../lib/posts";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts", ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  );
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = post.data.publishedAt.toISOString();
+const description = getPostDescription(post);
+
+const allPosts = sortPosts(
+  await getCollection("posts", ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  ),
+);
+const currentIndex = allPosts.findIndex((entry) => entry.id === post.id);
+const newerPost = currentIndex > 0 ? allPosts[currentIndex - 1] : undefined;
+const olderPost =
+  currentIndex >= 0 && currentIndex < allPosts.length - 1
+    ? allPosts[currentIndex + 1]
+    : undefined;
+---
+
+<BaseLayout
+  title={`${post.data.title} — itzlune`}
+  description={description || undefined}
+  type="article"
+  publishedTime={date}
+>
+  <main id="main" tabindex="-1" class="article-page">
+    <header class="page-hero article-hero" data-header-theme="night">
+      <NightBackdrop class="page-hero__backdrop" />
+      <div class="shell page-hero__inner">
+        <a class="back-link" href="/articles/">
+          <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+          <span data-i18n="article.back">Back to field notes</span>
+        </a>
+
+        <div class="article-hero__copy" data-reveal>
+          <p class="kicker" data-i18n="journal.pageLabel">Journal</p>
+          <h1 lang={post.data.lang}>{post.data.title}</h1>
+          {
+            description && (
+              <p class="article-hero__summary" lang={post.data.lang}>
+                {description}
+              </p>
+            )
+          }
+
+          <div class="article-hero__meta">
+            <span class="article-hero__date">
+              <span data-i18n="article.published">Published</span>
+              <time datetime={date} data-local-date={date}>
+                {date.slice(0, 10)}
+              </time>
+            </span>
+            {
+              post.data.tags.length > 0 && (
+                <span class="article-hero__tags">
+                  <Tag size={14} stroke-width={1.8} aria-hidden="true" />
+                  {post.data.tags.map((tag) => (
+                    <a href={`/tags/${tagToSlug(tag)}/`}>#{tag}</a>
+                  ))}
+                </span>
+              )
+            }
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <PaperShell>
+      <article class="shell article-content" lang={post.data.lang}>
+        <div class="prose">
+          <Content />
+        </div>
+
+        {
+          (newerPost || olderPost) && (
+            <nav
+              class="article-nav"
+              aria-label="More field notes"
+              data-i18n-aria-label="article.more"
+            >
+              {newerPost && (
+                <a class="article-nav__link" href={getPostPath(newerPost)}>
+                  <span class="article-nav__label" data-i18n="article.newer">
+                    Newer
+                  </span>
+                  <strong lang={newerPost.data.lang}>
+                    {newerPost.data.title}
+                  </strong>
+                  <ArrowRight
+                    size={16}
+                    stroke-width={1.8}
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
+              {olderPost && (
+                <a
+                  class="article-nav__link article-nav__link--next"
+                  href={getPostPath(olderPost)}
+                >
+                  <span class="article-nav__label" data-i18n="article.older">
+                    Older
+                  </span>
+                  <strong lang={olderPost.data.lang}>
+                    {olderPost.data.title}
+                  </strong>
+                  <ArrowLeft
+                    size={16}
+                    stroke-width={1.8}
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </article>
+    </PaperShell>
+  </main>
+</BaseLayout>

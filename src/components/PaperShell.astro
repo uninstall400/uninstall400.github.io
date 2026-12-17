@@ -1,0 +1,26 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<div class:list={["paper-shell", className]} data-header-theme="paper">
+  <svg
+    class="paper-shell__ridge"
+    viewBox="0 0 1440 110"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M0 74 C140 44 250 88 400 64 C540 42 650 92 810 62 C960 34 1100 86 1260 58 C1350 42 1400 58 1440 48 L1440 110 L0 110 Z"
+      style="fill: var(--paper-deep)"></path>
+    <path
+      d="M0 92 C170 62 300 102 470 80 C630 58 760 104 920 78 C1080 52 1220 100 1370 74 C1400 69 1425 74 1440 70 L1440 110 L0 110 Z"
+      style="fill: var(--paper)"></path>
+  </svg>
+  <div class="paper-shell__body theme-paper">
+    <slot />
+  </div>
+</div>

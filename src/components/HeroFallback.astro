@@ -1,0 +1,104 @@
+---
+const stars = Array.from({ length: 42 }, (_, index) => ({
+  x: (index * 197 + 61) % 1440,
+  y: ((index * 113 + 21) % 390) + 22,
+  r: Number((0.55 + ((index * 7) % 11) / 9).toFixed(2)),
+  o: Number((0.22 + ((index * 5) % 7) / 10).toFixed(2)),
+}));
+---
+
+<svg
+  class="hero-fallback"
+  viewBox="0 0 1440 900"
+  preserveAspectRatio="xMidYMid slice"
+  aria-hidden="true"
+>
+  <defs>
+    <radialGradient id="hero-fallback-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe3b8" stop-opacity="0.55"></stop>
+      <stop offset="55%" stop-color="#ffb47a" stop-opacity="0.16"></stop>
+      <stop offset="100%" stop-color="#ffb47a" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="hero-fallback-horizon" cx="50%" cy="100%" r="78%">
+      <stop offset="0%" stop-color="#ff9a5c" stop-opacity="0.58"></stop>
+      <stop offset="52%" stop-color="#c8513f" stop-opacity="0.16"></stop>
+      <stop offset="100%" stop-color="#0c0916" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id="hero-fallback-lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffb27a"></stop>
+      <stop offset="16%" stop-color="#e67d56"></stop>
+      <stop offset="44%" stop-color="#863b50"></stop>
+      <stop offset="72%" stop-color="#321a38"></stop>
+      <stop offset="100%" stop-color="#140d23"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#hero-fallback-horizon)"></rect>
+
+  <g fill="#f8eedb">
+    {
+      stars.map((star) => (
+        <circle
+          cx={star.x}
+          cy={star.y}
+          r={star.r}
+          opacity={star.o}
+        />
+      ))
+    }
+  </g>
+
+  <circle cx="1096" cy="182" r="206" fill="url(#hero-fallback-glow)"></circle>
+  <circle cx="1096" cy="182" r="64" fill="#f8eedb"></circle>
+  <circle cx="1070" cy="162" r="12" fill="#eadbc2" opacity="0.55"></circle>
+  <circle cx="1118" cy="203" r="18" fill="#eadbc2" opacity="0.35"></circle>
+
+  <path
+    d="M0 584 L92 520 L172 548 L268 448 L356 538 L438 478 L520 552 L606 462 L692 534 L786 432 L878 532 L968 470 L1052 546 L1148 456 L1238 536 L1322 480 L1402 550 L1440 514 L1440 900 L0 900 Z"
+    fill="#53294b"></path>
+  <path
+    d="M0 636 L108 572 L208 606 L320 522 L436 614 L544 552 L654 618 L766 520 L888 608 L1006 548 L1124 618 L1242 562 L1352 610 L1440 574 L1440 900 L0 900 Z"
+    fill="#372140"></path>
+
+  <path
+    d="M210 642 C460 616 980 616 1230 642 L1440 900 L0 900 Z"
+    fill="url(#hero-fallback-lake)"></path>
+
+  <g fill="#ffd7a1" opacity="0.3">
+    <ellipse cx="700" cy="680" rx="180" ry="4"></ellipse>
+    <ellipse cx="790" cy="716" rx="240" ry="3"></ellipse>
+    <ellipse cx="640" cy="756" rx="210" ry="4"></ellipse>
+    <ellipse cx="860" cy="806" rx="330" ry="5"></ellipse>
+  </g>
+
+  <path
+    d="M0 900 L0 706 C96 650 190 690 286 648 C352 620 402 654 436 708 L488 900 Z"
+    fill="#1b112a"></path>
+  <path
+    d="M1440 900 L1440 692 C1342 640 1244 686 1146 642 C1072 610 1014 652 978 710 L922 900 Z"
+    fill="#1a1028"></path>
+
+  <g fill="#110b1e">
+    <path d="M76 754 L112 588 L150 756 Z"></path>
+    <path d="M142 786 L184 600 L224 788 Z"></path>
+    <path d="M210 786 L246 634 L286 790 Z"></path>
+    <path d="M286 812 L326 668 L366 814 Z"></path>
+    <path d="M352 846 L388 706 L424 848 Z"></path>
+    <path d="M1222 800 L1262 598 L1302 802 Z"></path>
+    <path d="M1286 836 L1324 662 L1364 838 Z"></path>
+    <path d="M1352 872 L1392 706 L1432 874 Z"></path>
+    <path d="M1156 822 L1190 676 L1226 824 Z"></path>
+  </g>
+
+  <g>
+    <path
+      d="M1132 732 L1132 664 L1160 656 L1192 664 L1192 732 Z"
+      fill="#180f26"></path>
+    <path d="M1120 668 L1160 634 L1200 668 Z" fill="#24152e"></path>
+    <rect x="1154" y="688" width="14" height="18" fill="#ffc477"></rect>
+    <path
+      d="M1132 731 L1120 782 M1192 731 L1204 782 M1150 732 L1148 780 M1174 732 L1176 780"
+      stroke="#180f26"
+      stroke-width="8"></path>
+  </g>
+</svg>

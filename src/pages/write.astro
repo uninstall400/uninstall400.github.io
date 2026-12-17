@@ -1,0 +1,329 @@
+---
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import "@fontsource-variable/manrope/wght.css";
+import "../styles/global.css";
+import "../styles/editor.css";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0e0c0b" />
+    <title>写文章 — itzlune</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+
+  <body class="writer">
+    <noscript>
+      <p class="w-noscript">文章编辑器需要启用 JavaScript。</p>
+    </noscript>
+
+    <header class="w-top">
+      <div class="w-top__inner">
+        <a class="w-brand" href="/">itzlune<span aria-hidden="true">.</span></a>
+        <span class="w-top__tag">文章编辑器</span>
+        <div class="w-top__actions">
+          <span class="w-conn" id="w-conn">未连接</span>
+          <button
+            class="w-btn w-btn--ghost"
+            id="w-disconnect"
+            type="button"
+            hidden
+          >
+            断开 GitHub
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="w-main">
+      <section class="w-auth" id="w-auth" aria-labelledby="w-auth-title">
+        <div class="w-auth__card">
+          <p class="w-kicker">itzlune / GitHub</p>
+          <h1 id="w-auth-title">在网页里写文章</h1>
+          <p class="w-lead">
+            保存后会直接提交到 GitHub 仓库，GitHub Actions 会在 1–2 分钟内自动构建并发布。这里没有后端，令牌只保存在你自己的浏览器里。
+          </p>
+
+          <ol class="w-steps">
+            <li>
+              打开 GitHub 的
+              <a
+                href="https://github.com/settings/personal-access-tokens/new"
+                target="_blank"
+                rel="noreferrer"
+                >Fine-grained personal access token</a
+              >
+              页面，新建一个令牌。
+            </li>
+            <li>
+              Repository access 选择 <strong>Only select repositories</strong>，
+              只勾选 <code>uninstall400/uninstall400.github.io</code>。
+            </li>
+            <li>
+              Permissions → Repository permissions → <strong>Contents</strong> 设为
+              <strong>Read and write</strong>（Metadata 会自动是 Read-only）。
+            </li>
+            <li>
+              生成后复制令牌，粘贴到下面。也可以使用 classic token，勾选
+              <code>repo</code> 权限。令牌只授予这一个仓库即可，不需要其他权限。
+            </li>
+          </ol>
+
+          <div class="w-field">
+            <label class="w-label" for="w-token">GitHub 令牌</label>
+            <input
+              class="w-input"
+              id="w-token"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="github_pat_… 或 ghp_…"
+            />
+            <p class="w-hint">
+              令牌只会发往 api.github.com，不会保存在任何服务器上。
+            </p>
+          </div>
+
+          <label class="w-check">
+            <input id="w-remember" type="checkbox" checked />
+            <span>在这台设备上记住令牌</span>
+          </label>
+          <p class="w-hint">
+            公共电脑建议取消勾选，这样令牌只在当前浏览器会话中有效。
+          </p>
+
+          <details class="w-advanced">
+            <summary>仓库设置</summary>
+            <div class="w-grid w-grid--3">
+              <div class="w-field">
+                <label class="w-label" for="w-owner">Owner</label>
+                <input
+                  class="w-input"
+                  id="w-owner"
+                  type="text"
+                  autocomplete="off"
+                  value="uninstall400"
+                />
+              </div>
+              <div class="w-field">
+                <label class="w-label" for="w-repo">Repository</label>
+                <input
+                  class="w-input"
+                  id="w-repo"
+                  type="text"
+                  autocomplete="off"
+                  value="uninstall400.github.io"
+                />
+              </div>
+              <div class="w-field">
+                <label class="w-label" for="w-branch">Branch</label>
+                <input
+                  class="w-input"
+                  id="w-branch"
+                  type="text"
+                  autocomplete="off"
+                  value="main"
+                />
+              </div>
+            </div>
+          </details>
+
+          <p class="w-alert w-alert--error" id="w-auth-error" role="alert" hidden></p>
+          <button
+            class="w-btn w-btn--primary w-btn--wide"
+            id="w-connect"
+            type="button"
+          >
+            连接 GitHub
+          </button>
+        </div>
+      </section>
+
+      <section class="w-app" id="w-app" aria-label="文章编辑" hidden>
+        <aside class="w-side" aria-label="文章列表">
+          <div class="w-side__head">
+            <h2>文章</h2>
+            <div class="w-side__actions">
+              <button class="w-btn w-btn--small" id="w-reload" type="button">
+                刷新
+              </button>
+              <button class="w-btn w-btn--small" id="w-new" type="button">
+                ＋ 新建
+              </button>
+            </div>
+          </div>
+          <p class="w-side__hint" id="w-side-hint">正在加载文章…</p>
+          <ul class="w-postlist" id="w-postlist"></ul>
+        </aside>
+
+        <section class="w-editor" id="w-editor" aria-labelledby="w-editor-title">
+          <div class="w-editor__head">
+            <div>
+              <p class="w-kicker" id="w-mode">新文章</p>
+              <h2 id="w-editor-title">写一篇新文章</h2>
+            </div>
+            <span class="w-badge" id="w-state" data-state="new">未保存</span>
+          </div>
+
+          <div class="w-meta">
+            <div class="w-field w-field--wide">
+              <div class="w-label-row">
+                <label class="w-label" for="w-title">标题</label>
+                <span class="w-count">
+                  <span id="w-title-count">0</span>/120
+                </span>
+              </div>
+              <input
+                class="w-input w-input--title"
+                id="w-title"
+                type="text"
+                maxlength="120"
+                autocomplete="off"
+                placeholder="文章标题"
+              />
+            </div>
+
+            <div class="w-field">
+              <label class="w-label" for="w-slug">文件名（网址）</label>
+              <div class="w-slug">
+                <span>/articles/</span>
+                <input
+                  class="w-input"
+                  id="w-slug"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="my-first-note"
+                />
+                <span>/</span>
+              </div>
+              <p class="w-hint">英文、数字和短横线；发布后不要随意改动。</p>
+            </div>
+
+            <div class="w-field">
+              <label class="w-label" for="w-date">发布日期</label>
+              <input class="w-input" id="w-date" type="date" />
+            </div>
+
+            <div class="w-field">
+              <label class="w-label" for="w-lang">内容语言</label>
+              <select class="w-input" id="w-lang">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+              </select>
+            </div>
+
+            <div class="w-field w-field--wide">
+              <div class="w-label-row">
+                <label class="w-label" for="w-description">摘要（可选）</label>
+                <span class="w-count">
+                  <span id="w-desc-count">0</span>/240
+                </span>
+              </div>
+              <textarea
+                class="w-input w-input--desc"
+                id="w-description"
+                rows="2"
+                maxlength="240"
+                placeholder="显示在文章卡片和搜索结果中。"></textarea>
+            </div>
+
+            <div class="w-field w-field--wide">
+              <label class="w-label" for="w-tags">标签</label>
+              <input
+                class="w-input"
+                id="w-tags"
+                type="text"
+                autocomplete="off"
+                placeholder="用逗号分隔，例如：开发, 游戏"
+              />
+            </div>
+          </div>
+
+          <div class="w-bodyhead">
+            <div class="w-tabs" role="tablist" aria-label="正文视图">
+              <button
+                class="w-tab"
+                type="button"
+                id="w-tab-edit"
+                role="tab"
+                aria-selected="true"
+                aria-controls="w-panel-edit"
+              >
+                编辑
+              </button>
+              <button
+                class="w-tab"
+                type="button"
+                id="w-tab-preview"
+                role="tab"
+                aria-selected="false"
+                aria-controls="w-panel-preview"
+              >
+                预览
+              </button>
+            </div>
+            <div class="w-toolbar" role="toolbar" aria-label="Markdown 工具">
+              <button class="w-tool" type="button" data-md="h2">H2</button>
+              <button class="w-tool" type="button" data-md="quote">引用</button>
+              <button class="w-tool" type="button" data-md="link">链接</button>
+              <button class="w-tool" type="button" data-md="code">代码</button>
+              <button class="w-tool" type="button" data-md="image">图片</button>
+              <input type="file" id="w-image-input" accept="image/*" hidden />
+            </div>
+          </div>
+
+          <div
+            class="w-panel"
+            id="w-panel-edit"
+            role="tabpanel"
+            aria-labelledby="w-tab-edit"
+          >
+            <label class="sr-only" for="w-body">正文（Markdown）</label>
+            <textarea
+              class="w-textarea"
+              id="w-body"
+              spellcheck="false"
+              placeholder="用 Markdown 写正文……"></textarea>
+          </div>
+          <div
+            class="w-panel w-preview"
+            id="w-panel-preview"
+            role="tabpanel"
+            aria-labelledby="w-tab-preview"
+            hidden
+          >
+            <div class="prose" id="w-preview"></div>
+          </div>
+
+          <p class="w-alert w-alert--ok" id="w-save-note" role="status" hidden></p>
+          <p class="w-alert w-alert--error" id="w-editor-error" role="alert" hidden></p>
+
+          <div class="w-actions">
+            <button class="w-btn" id="w-save-draft" type="button">
+              存为草稿
+            </button>
+            <button class="w-btn w-btn--primary" id="w-publish" type="button">
+              发布文章
+            </button>
+          </div>
+          <p class="w-hint w-hint--end">
+            Ctrl/⌘ + S 可保存。草稿不会出现在正式网站；发布后会提交到 GitHub
+            并自动部署。
+          </p>
+        </section>
+      </section>
+    </main>
+
+    <div class="w-toast" id="w-toast" role="status" aria-live="polite"></div>
+
+    <script>
+      import "../scripts/writer";
+    </script>
+  </body>
+</html>

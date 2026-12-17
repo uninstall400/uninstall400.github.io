@@ -1,0 +1,28 @@
+---
+import { ArrowRight } from "@lucide/astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import NightBackdrop from "../components/NightBackdrop.astro";
+---
+
+<BaseLayout titleKey="notFound.pageTitle">
+  <main
+    id="main"
+    tabindex="-1"
+    class="error-page"
+    data-header-theme="night"
+  >
+    <NightBackdrop class="error-page__backdrop" />
+    <div class="shell error-page__inner" data-reveal>
+      <p class="error-page__code" aria-hidden="true">404</p>
+      <p class="kicker" data-i18n="notFound.label">Lost in the woods</p>
+      <h1 data-i18n="notFound.title">This trail ends here.</h1>
+      <p class="error-page__body" data-i18n="notFound.body">
+        The page may have moved, or the path was never here.
+      </p>
+      <a class="btn btn--primary" href="/">
+        <span data-i18n="notFound.back">Back to the trailhead</span>
+        <ArrowRight size={17} stroke-width={1.8} aria-hidden="true" />
+      </a>
+    </div>
+  </main>
+</BaseLayout>

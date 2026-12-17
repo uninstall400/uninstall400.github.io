@@ -1,0 +1,225 @@
+---
+import { getCollection } from "astro:content";
+import { Search, X } from "@lucide/astro";
+import ArticleCard from "../../components/ArticleCard.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NightBackdrop from "../../components/NightBackdrop.astro";
+import PaperShell from "../../components/PaperShell.astro";
+import { collectTags, sortPosts } from "../../lib/posts";
+
+const posts = sortPosts(
+  await getCollection("posts", ({ data }) =>
+    import.meta.env.PROD ? !data.draft : true,
+  ),
+);
+const tags = collectTags(posts);
+---
+
+<BaseLayout titleKey="journal.pageTitle">
+  <main id="main" tabindex="-1" class="listing-page">
+    <header class="page-hero" data-header-theme="night">
+      <NightBackdrop class="page-hero__backdrop" />
+      <div class="shell page-hero__inner">
+        <div class="page-hero__copy" data-reveal>
+          <p class="kicker" data-i18n="journal.pageLabel">Journal</p>
+          <h1 data-i18n="journal.allTitle">Field notes</h1>
+          <p class="page-hero__intro" data-i18n="journal.pageIntro">
+            Everything written so far, newest first.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <PaperShell>
+      <section class="shell listing-content">
+        {
+          posts.length > 0 ? (
+            <>
+              <div class="filters" role="search">
+                <label class="search-field">
+                  <span class="sr-only" data-i18n="journal.searchLabel">
+                    Search field notes
+                  </span>
+                  <Search size={17} stroke-width={1.8} aria-hidden="true" />
+                  <input
+                    type="search"
+                    data-article-search
+                    aria-controls="journal-list"
+                    placeholder="Search titles, summaries and tags"
+                    data-i18n-placeholder="journal.searchPlaceholder"
+                    autocomplete="off"
+                    enterkeyhint="search"
+                  />
+                </label>
+
+                <div
+                  class="tag-filters"
+                  role="group"
+                  aria-labelledby="tag-filter-label"
+                >
+                  <span
+                    class="filter-label"
+                    id="tag-filter-label"
+                    data-i18n="journal.tagsLabel"
+                  >
+                    Tags
+                  </span>
+                  <button
+                    class="tag-chip"
+                    type="button"
+                    data-filter-tag=""
+                    aria-pressed="true"
+                    data-i18n="journal.allTags"
+                  >
+                    All
+                  </button>
+                  {tags.map((tag) => (
+                    <button
+                      class="tag-chip"
+                      type="button"
+                      data-filter-tag={tag.slug}
+                      aria-pressed="false"
+                    >
+                      #{tag.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div class="filter-status-row">
+                  <p class="filter-status" role="status" aria-live="polite">
+                    <span data-i18n="journal.resultsLabel">Results</span>:{" "}
+                    <span data-result-count>{posts.length}</span>
+                  </p>
+                  <button
+                    class="filter-clear"
+                    type="button"
+                    data-clear-filters
+                    hidden
+                  >
+                    <X size={15} stroke-width={1.8} aria-hidden="true" />
+                    <span data-i18n="journal.clearFilters">Clear filters</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="entries" id="journal-list" data-article-list>
+                {posts.map((post) => (
+                  <ArticleCard post={post} headingLevel="h2" />
+                ))}
+              </div>
+
+              <div class="empty-state" data-no-results hidden>
+                <p class="empty-state__title" data-i18n="journal.noResultsTitle">
+                  No matching notes.
+                </p>
+                <p data-i18n="journal.noResultsBody">
+                  Try a different keyword or tag, or clear the filters.
+                </p>
+              </div>
+            </>
+          ) : (
+            <div class="empty-state">
+              <p class="empty-state__title" data-i18n="journal.emptyTitle">
+                No field notes yet.
+              </p>
+              <p data-i18n="journal.emptyBody">
+                The first note is on its way.
+              </p>
+            </div>
+          )
+        }
+      </section>
+    </PaperShell>
+  </main>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const searchInput = document.querySelector("[data-article-search]");
+    const list = document.querySelector("[data-article-list]");
+    const noResults = document.querySelector("[data-no-results]");
+    const countOutput = document.querySelector("[data-result-count]");
+    const clearButton = document.querySelector("[data-clear-filters]");
+    const tagButtons = [...document.querySelectorAll("[data-filter-tag]")];
+
+    if (!searchInput || !list) return;
+
+    const cards = [...list.querySelectorAll("[data-article-card]")];
+    const params = new URLSearchParams(window.location.search);
+    let query = params.get("q") || "";
+    let activeTag = params.get("tag") || "";
+
+    if (!tagButtons.some((button) => button.dataset.filterTag === activeTag)) {
+      activeTag = "";
+    }
+
+    searchInput.value = query;
+
+    const syncTagButtons = () => {
+      tagButtons.forEach((button) => {
+        button.setAttribute(
+          "aria-pressed",
+          String((button.dataset.filterTag || "") === activeTag),
+        );
+      });
+    };
+
+    const syncUrl = () => {
+      const url = new URL(window.location.href);
+      if (query.trim()) url.searchParams.set("q", query.trim());
+      else url.searchParams.delete("q");
+      if (activeTag) url.searchParams.set("tag", activeTag);
+      else url.searchParams.delete("tag");
+      window.history.replaceState(null, "", url);
+    };
+
+    const applyFilters = () => {
+      const needle = query.trim().toLocaleLowerCase();
+      let visible = 0;
+
+      cards.forEach((card) => {
+        const searchText = card.dataset.search || "";
+        const cardTags = (card.dataset.tags || "").split(/\s+/).filter(Boolean);
+        const matchesQuery = !needle || searchText.includes(needle);
+        const matchesTag = !activeTag || cardTags.includes(activeTag);
+        const isVisible = matchesQuery && matchesTag;
+
+        card.hidden = !isVisible;
+        if (isVisible) visible += 1;
+      });
+
+      if (countOutput) countOutput.textContent = String(visible);
+      if (noResults) noResults.hidden = visible !== 0;
+      if (clearButton) clearButton.hidden = !needle && !activeTag;
+
+      syncUrl();
+    };
+
+    let debounce;
+    searchInput.addEventListener("input", () => {
+      query = searchInput.value;
+      window.clearTimeout(debounce);
+      debounce = window.setTimeout(applyFilters, 80);
+    });
+
+    tagButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        activeTag = button.dataset.filterTag || "";
+        syncTagButtons();
+        applyFilters();
+      });
+    });
+
+    clearButton?.addEventListener("click", () => {
+      query = "";
+      activeTag = "";
+      searchInput.value = "";
+      syncTagButtons();
+      applyFilters();
+      searchInput.focus();
+    });
+
+    syncTagButtons();
+    applyFilters();
+  })();
+</script>

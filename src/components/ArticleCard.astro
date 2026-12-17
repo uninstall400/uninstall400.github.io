@@ -1,0 +1,51 @@
+---
+import { ArrowUpRight } from "@lucide/astro";
+import type { Post } from "../lib/posts";
+import { getPostDescription, getPostPath, tagToSlug } from "../lib/posts";
+
+interface Props {
+  post: Post;
+  headingLevel?: "h2" | "h3";
+}
+
+const { post, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const date = post.data.publishedAt.toISOString();
+const description = getPostDescription(post);
+const tagSlugs = post.data.tags.map(tagToSlug);
+const searchText = [post.data.title, description, ...post.data.tags]
+  .join(" ")
+  .toLocaleLowerCase();
+---
+
+<article
+  class="entry"
+  data-article-card
+  data-search={searchText}
+  data-tags={tagSlugs.join(" ")}
+  data-published={post.data.publishedAt.valueOf()}
+>
+  <a class="entry__link" href={getPostPath(post)}>
+    <div class="entry__side">
+      <time datetime={date} data-local-date={date}>{date.slice(0, 10)}</time>
+    </div>
+
+    <div class="entry__main" lang={post.data.lang}>
+      <Heading class="entry__title">{post.data.title}</Heading>
+      {description && <p class="entry__desc">{description}</p>}
+      {
+        post.data.tags.length > 0 && (
+          <div class="entry__tags">
+            {post.data.tags.slice(0, 3).map((tag) => (
+              <span class="entry__tag">#{tag}</span>
+            ))}
+          </div>
+        )
+      }
+    </div>
+
+    <span class="entry__arrow" aria-hidden="true">
+      <ArrowUpRight size={22} stroke-width={1.7} />
+    </span>
+  </a>
+</article>
